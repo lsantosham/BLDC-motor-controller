@@ -3,7 +3,7 @@
 The top-level spec every design decision traces back to. Fill in the TBDs before committing to major parts
 (MOSFETs, gate driver, MCU); update the "Last changed" note whenever a number moves.
 
-_Last changed: 2026-12-02 — target application set to e-skateboard; motor proposed (decision 0001); bus voltage and current set from a 12S pack._
+_Last changed: 2026-12-02 — power stage proposed (decision 0002: TI LMG2100R044 GaN half-bridges); peak current lowered to 35 A; 5 V gate-drive rail and PWM range added._
 
 **Target application:** single-motor belt-drive e-skateboard on a 10S–12S Li-ion pack. Development and bring-up on a 30 V bench supply.
 
@@ -28,26 +28,26 @@ _Last changed: 2026-12-02 — target application set to e-skateboard; motor prop
 | Nominal bus voltage | 44.4 V (12S nominal) | Bench testing at ≤ 30 V; the motor just spins slower |
 | Absolute max bus voltage | 60 V (proposed) | 50.4 V full charge + regen overshoot. Implies 80 V min, 100 V preferred MOSFETs / gate driver |
 | Continuous phase current | 25 A (proposed) | Just above the motor's 21 A rating |
-| Peak phase current (duration) | 40 A, ~5 s (proposed) | Matches the motor's 38 A max; confirm duration against motor and MOSFET thermals |
+| Peak phase current (duration) | 35 A, ~5 s (proposed) | Limited by the LMG2100R044's 35 A continuous rating (decision 0002); motor max is 38 A. Revisit (→ 40 A) if moving to LMG2100R026 |
 | Regenerative braking | Yes on battery; limited / off on bench supply | Needs bidirectional current sensing. Keep a bus OV clamp regardless — protects the bench supply and covers a BMS opening the pack during regen |
-| Logic / aux supply | TBD | Generated on-board from bus, or external? If generated from the bus, the regulator must tolerate up to 60 V and still run at bench-supply voltages |
+| Logic / aux supply | 5 V gate-drive rail (4.75–5.25 V) + MCU rail, source TBD | LMG2100 VCC needs a clean 5 V with local bypass. Generated on-board from bus or external? If from the bus, the regulator must tolerate up to 60 V and still run at bench-supply voltages |
 
 ## Control
 
 | Parameter | Value | Notes |
 |---|---|---|
 | Commutation / control method | TBD | Trapezoidal (6-step) / sinusoidal / FOC |
-| PWM frequency | TBD | |
+| PWM frequency | 40 kHz initial, up to 80 kHz (proposed) | GaN switching loss stays small at higher frequency; higher f reduces ripple in the low-inductance motor. Final value after measuring phase L and checking control-loop timing |
 | Current sensing | TBD | Low-side shunts / inline shunts / Hall-effect sensors |
 | Command interface | TBD | Throttle analog / PWM / CAN / UART |
 
 ## Protection
 
-- [ ] Over-current (hardware trip, not just firmware)
+- [ ] Over-current (hardware trip, not just firmware) — must be fast: GaN short-circuit withstand time is much shorter than silicon
 - [ ] Over-voltage / under-voltage lockout
 - [ ] Over-temperature (MOSFET / board NTC)
 - [ ] Reverse polarity
-- [ ] Shoot-through prevention (dead time)
+- [ ] Shoot-through prevention (dead time) — LMG2100 has **no** internal interlock; MCU timer must generate complementary PWM with ~10–20 ns dead time (keep it short: GaN reverse conduction drops ~2–3 V)
 
 ## Mechanical / thermal
 
