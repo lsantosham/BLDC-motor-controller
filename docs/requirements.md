@@ -3,7 +3,7 @@
 The top-level spec every design decision traces back to. Fill in the TBDs before committing to major parts
 (MOSFETs, gate driver, MCU); update the "Last changed" note whenever a number moves.
 
-_Last changed: 2026-12-02 — MCU proposed (decision 0003: STM32G474RET6); dedicated motor-controller architecture; command interfaces defined; CAN transceiver proposed (decision 0004: TCAN3413)._
+_Last changed: 2026-12-02 — STM32G474 pin budget verified (docs/mcu-pin-budget.md); rev A over-current protection in firmware, comparator trip deferred._
 
 **Target application:** single-motor belt-drive e-skateboard on a 10S–12S Li-ion pack. Development and bring-up on a 30 V bench supply.
 
@@ -41,7 +41,7 @@ _Last changed: 2026-12-02 — MCU proposed (decision 0003: STM32G474RET6); dedic
 | Commutation / control method | TBD | Trapezoidal (6-step) / sinusoidal / FOC |
 | PWM frequency | 40 kHz initial, up to 80 kHz (proposed) | GaN switching loss stays small at higher frequency; higher f reduces ripple in the low-inductance motor. Final value after measuring phase L and checking control-loop timing |
 | Current sensing | TBD | Low-side shunts / inline shunts / Hall-effect sensors |
-| MCU | STM32G474RET6 (proposed) | See [decision 0003](decisions/0003-mcu-selection.md). Dedicated to motor control — no vehicle-level tasks |
+| MCU | STM32G474RET6 (proposed) | See [decision 0003](decisions/0003-mcu-selection.md). Dedicated to motor control — no vehicle-level tasks. Pin budget (verified against DS12288): 34 of 52 I/O incl. optional signals, 16 spare — see [mcu-pin-budget.md](mcu-pin-budget.md) |
 | Command interface — CAN | CAN-FD, 1 port: 1 Mbps arbitration / up to 5 Mbps data (proposed) | Primary interface to the vehicle MCU and a second controller. Commands: torque/current or speed setpoint, enable; telemetry: currents, bus voltage, temps, faults |
 | CAN transceiver | TI TCAN3413DR (proposed) | See [decision 0004](decisions/0004-can-transceiver.md). 3.3 V only, ±58 V bus fault protection. VIO (pin 5) → 3.3 V; STB (pin 8) → MCU GPIO (internal pull-up holds it in standby until firmware enables it) |
 | CAN termination | 120 Ω, selectable (jumper or solder bridge), split: 2 × 60 Ω + 4.7 nF to GND | Fit only on the controllers at the two physical ends of the bus. Split termination improves EMC next to the GaN stage |
@@ -53,7 +53,7 @@ _Last changed: 2026-12-02 — MCU proposed (decision 0003: STM32G474RET6); dedic
 
 ## Protection
 
-- [ ] Over-current (hardware trip, not just firmware) — must be fast: GaN short-circuit withstand time is much shorter than silicon. Plan: STM32G474 internal comparators → advanced-timer break input (disables PWM in hardware)
+- [ ] Over-current — **rev A: firmware only.** Phase currents via the op-amps → ADC, checked every PWM cycle; on a fault, force TIM1 break in software. Bring up with the bench supply current limit set low. Upgrade path (no hardware change): enable COMP1/2/4 on the same shunt pins with DAC thresholds → TIM1 break, for a fast hardware trip (GaN short-circuit withstand time is much shorter than silicon)
 - [ ] Over-voltage / under-voltage lockout
 - [ ] Over-temperature (MOSFET / board NTC)
 - [ ] Loss of command (timeout → coast to stop)

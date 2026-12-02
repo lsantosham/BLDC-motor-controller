@@ -44,6 +44,9 @@ integrated driver removes the hardest part of a GaN layout. Option B is the plan
 - **5 V VCC rail** (4.75–5.25 V) with local bypass at each device; 0.1 µF bootstrap capacitors. The high-side cannot
   be held at 100 % duty — the low-side must turn on periodically to refresh the bootstrap.
 - **Fast hardware over-current trip:** GaN short-circuit withstand time is much shorter than silicon.
+  _Update 2026-12-02: deferred for rev A — over-current is checked in firmware (ADC every PWM cycle). The
+  comparator trip can be enabled later on the same pins without hardware changes; see
+  [mcu-pin-budget.md](../mcu-pin-budget.md)._
 - **Layout:** bus capacitors directly at each VIN–PGND pair; minimal power-loop area; heatsink on the exposed top
   (R<sub>θJC(top)</sub> ≈ 0.7 °C/W). Expect ~4 W per device at 25 A RMS.
 - **Upgrade path:** R026 is not footprint-compatible; moving to it is a layout change (rev B).
