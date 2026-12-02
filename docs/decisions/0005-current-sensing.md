@@ -42,10 +42,12 @@ The ~0.9 W saving is small next to ~13 W of estimated GaN loss at full load ([de
 
 **Proposed:**
 
-- **Shunt:** 1 mΩ ±1 %, 2512, metal element — **Bourns CSS2H-2512R-1L00F** (LCSC C4175647: 5 W, ±50 ppm/°C,
-  −55…+170 °C; 2,296 in stock, from ~$0.29 on 2026-12-02). Alternate: RALEC LR2512-23R001F4 (LCSC C312481:
-  3 W, ±50 ppm/°C, ±1 %, ~$0.11). Both are JLCPCB **Extended** parts; no 1 mΩ 2512 shunt was found in the Basic
-  library (basic-library filter not checked directly — confirm in the JLCPCB parts library before ordering).
+- **Shunt:** 1 mΩ ±1 %, 2512, EB-welded Cu-Mn metal strip — **Bourns CSS2H-2512R-1L00F**
+  ([datasheet](../../datasheets/current-sense/Bourns_CSS2H-2512.pdf); LCSC C4175647, 2,296 in stock, from ~$0.29 on
+  2026-12-02). Datasheet: 5 W at 70 °C terminal temperature (derated above that), TCR ±75 ppm/°C including the
+  copper terminals (±50 ppm/°C alloy only), inductance < 2 nH, AEC-Q200, 6.35 × 3.05 mm, ≤ 0.78 mm tall.
+  Alternate: RALEC LR2512-23R001F4 (LCSC C312481: 3 W, ±50 ppm/°C, ±1 %, ~$0.11). Both are JLCPCB **Extended**
+  parts; no 1 mΩ 2512 shunt exists in the JLCPCB Basic library (checked with the Basic filter, 2026-12-02).
 - **Gain:** OPAMP1/2/3 in PGA mode, ×32, internal output to ADC (`OPAINTOEN = 1`).
 - **Bias:** external network per phase — 1 kΩ from the shunt (Kelvin sense trace) and 62 kΩ from VDDA into the
   op-amp input. Adds 3.3 V × 1/63 ≈ 52 mV and passes 62/63 ≈ 98.4 % of the shunt signal.
@@ -58,13 +60,18 @@ The ~0.9 W saving is small next to ~13 W of estimated GaN loss at full load ([de
   subtract it. Gain calibration optional (bias attenuation and resistor tolerance ≈ 2 %).
 - VDDA must be clean (ferrite + local decoupling); bias resistors return to the same VDDA as the ADC reference so slow
   drift cancels ratiometrically.
-- Shunt layout: Kelvin sense traces from the inner pad edges; keep the sense pair short and away from the switch node;
-  ground return of the sense signal at the shunt's low side.
+- Shunt layout: use Bourns' recommended land pattern (datasheet p. 2), which has separate **sense terminals** beside
+  the solder pads — route the Kelvin sense pair from those, keep it short and away from the switch node, and return
+  the sense signal's ground at the shunt's low side.
+- Shunt inductance (< 2 nH) × the GaN commutation di/dt (tens of A in a few ns) gives sense-signal spikes of several
+  volts at each switching edge — far larger than the 35 mV signal. Sample only at the PWM centre, away from edges;
+  the 1 kΩ series bias resistor limits current into the pin during spikes (op-amp input range is 0 V…VDDA).
 - Optional RC filter at the op-amp input: footprint for a small capacitor (≤ ~220 pF, giving τ ≈ 0.2 µs with ~1 kΩ);
   keep the time constant well below the low-side sampling window. Default DNP until measured.
 - Sampling: trigger ADC1/2/3 at the PWM centre (all low-sides on). At high duty, the phase with the shortest low-side
   on-time is reconstructed from the other two (Ia + Ib + Ic = 0).
-- Shunt dissipation ≤ ~0.63 W each at 25 A RMS and ~1.2 W at the 35 A peak — comfortable for a 5 W (or 3 W) part;
-  check board temperature rise during bring-up.
+- Shunt dissipation ≤ ~0.63 W each at 25 A RMS and ~1.2 W at the 35 A peak — comfortable for a 5 W (or 3 W) part,
+  but the 5 W rating is at 70 °C terminal temperature and derates above it: keep the shunt pads on copper pours and
+  check terminal temperature during bring-up.
 - PA3 / PA5 / PB2 stay spare (PGA bias mode not used). The signal stays within 0 V…VDDA, so the deferred COMP1/2/4
   over-current option remains usable.
