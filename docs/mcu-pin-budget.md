@@ -93,7 +93,8 @@ The STM32G474 is a **category 3** device, so all six op-amps and the internal ch
   trip level is tens of mV (e.g. 1 mΩ × 45 A ≈ 45 mV) — well above comparator offset and DAC step (~0.8 mV). A
   comparator only trips in one direction; negative-current faults are caught by the ADC/firmware or a window pair
   using spare comparators (COMP3/5/6/7 need their own pins).
-- **Bias for bidirectional current:** low-side shunts swing negative, so the signal needs an offset. Two options:
+- **Bias for bidirectional current (decided — [decision 0005](decisions/0005-current-sensing.md)):** external
+  resistor network into VINP, so PA3 / PA5 / PB2 stay spare. Options that were considered:
   1. External resistor bias network into VINP (no extra pins — ST's usual motor-control approach), or
   2. PGA "gain with VINM0 pin for bias" modes, which need **PA3 / PA5 / PB2** (OPAMP1/2/3 VINM0) — all currently
      spare. Decide when the current-sense circuit is designed.
@@ -110,4 +111,4 @@ The STM32G474 is a **category 3** device, so all six op-amps and the internal ch
 
 1. Build this map in STM32CubeMX (OPAMP PGA mode with internal output, ADC1–4 injected group on TIM1; COMP1/2/4 left
    unconfigured for rev A) and commit the `.ioc` next to the schematic.
-2. Choose the shunt value and bias scheme with the current-sense design; that decides whether PA3/PA5/PB2 are used.
+2. ~~Choose the shunt value and bias scheme~~ — done in decision 0005 (1 mΩ, PGA ×32, external bias; PA3/PA5/PB2 unused).
