@@ -3,9 +3,11 @@
 The top-level spec every design decision traces back to. Fill in the TBDs before committing to major parts
 (MOSFETs, gate driver, MCU); update the "Last changed" note whenever a number moves.
 
-_Last changed: 2026-12-02 — power stage proposed (decision 0002: TI LMG2100R044 GaN half-bridges); peak current lowered to 35 A; 5 V gate-drive rail and PWM range added._
+_Last changed: 2026-12-02 — MCU proposed (decision 0003: STM32G474RET6); dedicated motor-controller architecture; command interfaces defined; CAN transceiver proposed (decision 0004: TCAN3413)._
 
 **Target application:** single-motor belt-drive e-skateboard on a 10S–12S Li-ion pack. Development and bring-up on a 30 V bench supply.
+
+**Architecture:** this board is a self-contained motor controller with its own MCU (decision 0003). Vehicle functions (remote, BMS interface, lights, telemetry) live on a separate vehicle MCU added later, talking to one or two motor controllers over CAN. The controller must also run standalone (UART / servo PWM command) so it can drive a board before the vehicle MCU exists.
 
 ## Motor
 
@@ -30,7 +32,7 @@ _Last changed: 2026-12-02 — power stage proposed (decision 0002: TI LMG2100R04
 | Continuous phase current | 25 A (proposed) | Just above the motor's 21 A rating |
 | Peak phase current (duration) | 35 A, ~5 s (proposed) | Limited by the LMG2100R044's 35 A continuous rating (decision 0002); motor max is 38 A. Revisit (→ 40 A) if moving to LMG2100R026 |
 | Regenerative braking | Yes on battery; limited / off on bench supply | Needs bidirectional current sensing. Keep a bus OV clamp regardless — protects the bench supply and covers a BMS opening the pack during regen |
-| Logic / aux supply | 5 V gate-drive rail (4.75–5.25 V) + MCU rail, source TBD | LMG2100 VCC needs a clean 5 V with local bypass. Generated on-board from bus or external? If from the bus, the regulator must tolerate up to 60 V and still run at bench-supply voltages |
+| Logic / aux supply | 5 V gate-drive rail (4.75–5.25 V) + 3.3 V MCU / analog rail, source TBD | LMG2100 VCC needs a clean 5 V with local bypass. Generated on-board from bus or external? If from the bus, the regulator must tolerate up to 60 V and still run at bench-supply voltages |
 
 ## Control
 
@@ -39,13 +41,22 @@ _Last changed: 2026-12-02 — power stage proposed (decision 0002: TI LMG2100R04
 | Commutation / control method | TBD | Trapezoidal (6-step) / sinusoidal / FOC |
 | PWM frequency | 40 kHz initial, up to 80 kHz (proposed) | GaN switching loss stays small at higher frequency; higher f reduces ripple in the low-inductance motor. Final value after measuring phase L and checking control-loop timing |
 | Current sensing | TBD | Low-side shunts / inline shunts / Hall-effect sensors |
-| Command interface | TBD | Throttle analog / PWM / CAN / UART |
+| MCU | STM32G474RET6 (proposed) | See [decision 0003](decisions/0003-mcu-selection.md). Dedicated to motor control — no vehicle-level tasks |
+| Command interface — CAN | CAN-FD, 1 port: 1 Mbps arbitration / up to 5 Mbps data (proposed) | Primary interface to the vehicle MCU and a second controller. Commands: torque/current or speed setpoint, enable; telemetry: currents, bus voltage, temps, faults |
+| CAN transceiver | TI TCAN3413DR (proposed) | See [decision 0004](decisions/0004-can-transceiver.md). 3.3 V only, ±58 V bus fault protection. VIO (pin 5) → 3.3 V; STB (pin 8) → MCU GPIO (internal pull-up holds it in standby until firmware enables it) |
+| CAN termination | 120 Ω, selectable (jumper or solder bridge), split: 2 × 60 Ω + 4.7 nF to GND | Fit only on the controllers at the two physical ends of the bus. Split termination improves EMC next to the GaN stage |
+| CAN connector | 4-pin locking: CANH, CANL, GND, + spare (e.g. 5 V for an accessory) — part TBD | Two connectors (in/out) or one connector with daisy-chain wiring; keep CAN GND with the pair. Optional footprint for a CAN ESD/TVS diode at the connector |
+| Command interface — UART | 3.3 V UART, 1 port | Standalone throttle input (e.g. from a remote receiver), configuration, tuning and telemetry from a PC |
+| Command interface — servo PWM | 1 input, 1–2 ms pulse at 50–400 Hz | Standalone use with an RC-style receiver. 5 V-tolerant input |
+| Command timeout | Loss of valid command for > 100 ms (proposed) → ramp torque to zero and coast | Applies to whichever interface is active; only one interface commands the motor at a time |
+| Debug | SWD header | Programming and debugging |
 
 ## Protection
 
-- [ ] Over-current (hardware trip, not just firmware) — must be fast: GaN short-circuit withstand time is much shorter than silicon
+- [ ] Over-current (hardware trip, not just firmware) — must be fast: GaN short-circuit withstand time is much shorter than silicon. Plan: STM32G474 internal comparators → advanced-timer break input (disables PWM in hardware)
 - [ ] Over-voltage / under-voltage lockout
 - [ ] Over-temperature (MOSFET / board NTC)
+- [ ] Loss of command (timeout → coast to stop)
 - [ ] Reverse polarity
 - [ ] Shoot-through prevention (dead time) — LMG2100 has **no** internal interlock; MCU timer must generate complementary PWM with ~10–20 ns dead time (keep it short: GaN reverse conduction drops ~2–3 V)
 
