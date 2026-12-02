@@ -3,7 +3,7 @@
 The top-level spec every design decision traces back to. Fill in the TBDs before committing to major parts
 (MOSFETs, gate driver, MCU); update the "Last changed" note whenever a number moves.
 
-_Last changed: 2026-12-02 — STM32G474 pin budget verified (docs/mcu-pin-budget.md); rev A over-current protection in firmware, comparator trip deferred._
+_Last changed: 2026-12-02 — current sensing proposed (decision 0005: 1 mΩ low-side shunts, PGA ×32, 1.65 V-centred bias)._
 
 **Target application:** single-motor belt-drive e-skateboard on a 10S–12S Li-ion pack. Development and bring-up on a 30 V bench supply.
 
@@ -40,7 +40,7 @@ _Last changed: 2026-12-02 — STM32G474 pin budget verified (docs/mcu-pin-budget
 |---|---|---|
 | Commutation / control method | TBD | Trapezoidal (6-step) / sinusoidal / FOC |
 | PWM frequency | 40 kHz initial, up to 80 kHz (proposed) | GaN switching loss stays small at higher frequency; higher f reduces ripple in the low-inductance motor. Final value after measuring phase L and checking control-loop timing |
-| Current sensing | TBD | Low-side shunts / inline shunts / Hall-effect sensors |
+| Current sensing | 3× low-side 1 mΩ shunts (Bourns CSS2H-2512R-1L00F, proposed) → G474 OPAMP1/2/3, PGA ×32 → ADC1/2/3 | See [decision 0005](decisions/0005-current-sensing.md). External bias 62 kΩ / 1 kΩ from VDDA (+52 mV) → zero current ≈ 1.68 V, ≈ 31.5 mV/A, linear ≈ −47…+45 A. Offset calibrated at start-up |
 | MCU | STM32G474RET6 (proposed) | See [decision 0003](decisions/0003-mcu-selection.md). Dedicated to motor control — no vehicle-level tasks. Pin budget (verified against DS12288): 34 of 52 I/O incl. optional signals, 16 spare — see [mcu-pin-budget.md](mcu-pin-budget.md) |
 | Command interface — CAN | CAN-FD, 1 port: 1 Mbps arbitration / up to 5 Mbps data (proposed) | Primary interface to the vehicle MCU and a second controller. Commands: torque/current or speed setpoint, enable; telemetry: currents, bus voltage, temps, faults |
 | CAN transceiver | TI TCAN3413DR (proposed) | See [decision 0004](decisions/0004-can-transceiver.md). 3.3 V only, ±58 V bus fault protection. VIO (pin 5) → 3.3 V; STB (pin 8) → MCU GPIO (internal pull-up holds it in standby until firmware enables it) |
