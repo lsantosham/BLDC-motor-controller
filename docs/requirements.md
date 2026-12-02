@@ -3,7 +3,7 @@
 The top-level spec every design decision traces back to. Fill in the TBDs before committing to major parts
 (MOSFETs, gate driver, MCU); update the "Last changed" note whenever a number moves.
 
-_Last changed: 2026-12-02 — MCU proposed (decision 0003: STM32G474RET6); dedicated motor-controller architecture; command interfaces defined._
+_Last changed: 2026-12-02 — MCU proposed (decision 0003: STM32G474RET6); dedicated motor-controller architecture; command interfaces defined; CAN transceiver proposed (decision 0004: TCAN3413)._
 
 **Target application:** single-motor belt-drive e-skateboard on a 10S–12S Li-ion pack. Development and bring-up on a 30 V bench supply.
 
@@ -42,7 +42,10 @@ _Last changed: 2026-12-02 — MCU proposed (decision 0003: STM32G474RET6); dedic
 | PWM frequency | 40 kHz initial, up to 80 kHz (proposed) | GaN switching loss stays small at higher frequency; higher f reduces ripple in the low-inductance motor. Final value after measuring phase L and checking control-loop timing |
 | Current sensing | TBD | Low-side shunts / inline shunts / Hall-effect sensors |
 | MCU | STM32G474RET6 (proposed) | See [decision 0003](decisions/0003-mcu-selection.md). Dedicated to motor control — no vehicle-level tasks |
-| Command interface — CAN | CAN-FD, 1 port (transceiver TBD) | Primary interface to the vehicle MCU and a second controller. Commands: torque/current or speed setpoint, enable; telemetry: currents, bus voltage, temps, faults. Termination selectable on board |
+| Command interface — CAN | CAN-FD, 1 port: 1 Mbps arbitration / up to 5 Mbps data (proposed) | Primary interface to the vehicle MCU and a second controller. Commands: torque/current or speed setpoint, enable; telemetry: currents, bus voltage, temps, faults |
+| CAN transceiver | TI TCAN3413DR (proposed) | See [decision 0004](decisions/0004-can-transceiver.md). 3.3 V only, ±58 V bus fault protection. VIO (pin 5) → 3.3 V; STB (pin 8) → MCU GPIO (internal pull-up holds it in standby until firmware enables it) |
+| CAN termination | 120 Ω, selectable (jumper or solder bridge), split: 2 × 60 Ω + 4.7 nF to GND | Fit only on the controllers at the two physical ends of the bus. Split termination improves EMC next to the GaN stage |
+| CAN connector | 4-pin locking: CANH, CANL, GND, + spare (e.g. 5 V for an accessory) — part TBD | Two connectors (in/out) or one connector with daisy-chain wiring; keep CAN GND with the pair. Optional footprint for a CAN ESD/TVS diode at the connector |
 | Command interface — UART | 3.3 V UART, 1 port | Standalone throttle input (e.g. from a remote receiver), configuration, tuning and telemetry from a PC |
 | Command interface — servo PWM | 1 input, 1–2 ms pulse at 50–400 Hz | Standalone use with an RC-style receiver. 5 V-tolerant input |
 | Command timeout | Loss of valid command for > 100 ms (proposed) → ramp torque to zero and coast | Applies to whichever interface is active; only one interface commands the motor at a time |
