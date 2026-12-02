@@ -1,9 +1,10 @@
 # MCU pin budget — STM32G474RET6 (LQFP-64)
 
 - **Date:** 2026-12-02
-- **Status:** Pin count and pin-to-function assignments checked against the datasheet
-  ([`ST_STM32G474.pdf`](../datasheets/mcu/ST_STM32G474.pdf), DS12288 Rev 6: Table 12 pin definitions, Table 13
-  alternate functions). Internal analog routing (op-amp → ADC / comparator) still to confirm in RM0440 / STM32CubeMX.
+- **Status:** Pin count, pin-to-function assignments and internal analog routing checked against the datasheet
+  ([`ST_STM32G474.pdf`](../datasheets/mcu/ST_STM32G474.pdf), DS12288 Rev 6: Tables 12–13) and the reference manual
+  (RM0440 Rev 9: Table 204 OPAMP connections, Tables 199–200 COMP inputs, TIM1 break inputs). RM0440 (39 MB) is not
+  stored in the repo — download it from ST's STM32G474 page.
 - **Related:** [requirements](requirements.md), [decision 0003](decisions/0003-mcu-selection.md),
   [decision 0004](decisions/0004-can-transceiver.md)
 
@@ -62,19 +63,47 @@ OPAMP1 VOUT/VINM for debugging the current amp), PB9 (FDCAN1_TX alternative), PB
 - **All other provisional assignments confirmed:** TIM1 on PA8–PA10 / PB13–PB15, OPAMP inputs PA1/PA7/PB0,
   FDCAN1 on PA11/PA12, TIM3 Halls on PC6–PC8, SWD on PA13/PA14/PB3, HSE on PF0/PF1.
 
+## Internal analog routing (RM0440 Rev 9)
+
+The STM32G474 is a **category 3** device, so all six op-amps and the internal channels below exist.
+
+| Phase | Shunt signal pin | Op-amp (PGA) | Op-amp → ADC internally (`OPAINTOEN = 1`) | Comparator on the same pin | Comparator threshold (internal) |
+|---|---|---|---|---|---|
+| U | PA1 | OPAMP1_VINP (VINP0) | ADC1_IN13 | COMP1_INP (INPSEL = 0) | DAC3_CH1 or DAC1_CH1 |
+| V | PA7 | OPAMP2_VINP (VINP0) | ADC2_IN16 | COMP2_INP (INPSEL = 0) | DAC3_CH2 or DAC1_CH2 |
+| W | PB0 | OPAMP3_VINP (VINP0) | ADC3_IN13 (also ADC2_IN18) | COMP4_INP (INPSEL = 0) | DAC1_CH1 or DAC3_CH2 |
+| Bus V | PB12 | — | ADC4_IN3 | — | — |
+
+- **Simultaneous sampling confirmed:** the three phase currents land on ADC1, ADC2 and ADC3, and the bus voltage on
+  ADC4, so all four can be triggered from the same TIM1 event.
+- **With `OPAINTOEN = 1` the op-amp output pins (PA2, PA6, PB1) stay free** — they remain on the spare list.
+- **Correction — comparators cannot take an op-amp output internally.** COMP non-inverting inputs are GPIO pins only
+  (Table 199). The chosen shunt pins PA1 / PA7 / PB0 happen to be COMP1 / COMP2 / COMP4 inputs, so each comparator
+  watches the **raw (biased) shunt voltage** on the same pin as its op-amp — no extra pins. Thresholds come from
+  internal DACs; set the DACs to "connected to on-chip peripherals only" (`DAC_MCR MODEx = 011`) so DAC1_OUT1 does not
+  drive PA4 (the throttle input). Suggested: COMP1 → DAC3_CH1, COMP2 → DAC3_CH2, COMP4 → DAC1_CH1.
+- **Comparator → PWM shutdown is internal:** TIM1's break input accepts COMP1–COMP7 outputs (`TIM1_AF1.BKCMPxE`,
+  with polarity select on COMP1–4), so no pins are needed for the trip. Use the COMP blanking input to ignore the
+  switching edge.
+- **Comparator trip resolution:** because the comparator sees the un-amplified shunt voltage, size the shunt so the
+  trip level is tens of mV (e.g. 1 mΩ × 45 A ≈ 45 mV) — well above comparator offset and DAC step (~0.8 mV). A
+  comparator only trips in one direction; negative-current faults are caught by the ADC/firmware or a window pair
+  using spare comparators (COMP3/5/6/7 need their own pins).
+- **Bias for bidirectional current:** low-side shunts swing negative, so the signal needs an offset. Two options:
+  1. External resistor bias network into VINP (no extra pins — ST's usual motor-control approach), or
+  2. PGA "gain with VINM0 pin for bias" modes, which need **PA3 / PA5 / PB2** (OPAMP1/2/3 VINM0) — all currently
+     spare. Decide when the current-sense circuit is designed.
+
 ## Design notes from this check
 
 - **Pull-downs on all six PWM lines (e.g. 10 kΩ):** TIM1 pins are floating inputs during reset and boot, so the
   LMG2100 HI/LI inputs must be held low externally until the timer takes over.
-- **Simultaneous sampling:** phase currents via OPAMP1/2/3 internal outputs, bus voltage on ADC4 (PB12), phase
-  voltages and NTCs on ADC1/ADC2 — confirm the OPAMP-to-ADC internal channels in RM0440 when configuring CubeMX.
-- **Over-current trip:** each OPAMP output also feeds a comparator internally; the comparator outputs go to the TIM1
-  break input internally, so no extra pins are needed. Confirm the COMP input mux in RM0440.
+- **PB12 is also OPAMP4_VOUT** — fine as the bus-voltage input as long as OPAMP4 stays disabled.
 - **NRST:** route to the SWD header; add the usual 100 nF to GND (confirm against ST's AN5093 hardware
   getting-started guide for STM32G4).
 
 ## Next steps
 
-1. Build this map in STM32CubeMX (including OPAMP PGA mode, internal ADC routing and COMP → TIM1_BKIN) and commit the
-   `.ioc` next to the schematic.
-2. Add the reference manual (RM0440) to `datasheets/mcu/` as `ST_STM32G474_RM.pdf` for the analog routing details.
+1. Build this map in STM32CubeMX (OPAMP PGA mode with internal output, COMP1/2/4 with DAC thresholds → TIM1 break,
+   ADC1–4 injected group on TIM1) and commit the `.ioc` next to the schematic.
+2. Choose the shunt value and bias scheme with the current-sense design; that decides whether PA3/PA5/PB2 are used.
