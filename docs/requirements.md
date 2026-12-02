@@ -3,7 +3,7 @@
 The top-level spec every design decision traces back to. Fill in the TBDs before committing to major parts
 (MOSFETs, gate driver, MCU); update the "Last changed" note whenever a number moves.
 
-_Last changed: 2026-12-02 — MCU proposed (decision 0003: STM32G474RET6); dedicated motor-controller architecture; command interfaces defined; CAN transceiver proposed (decision 0004: TCAN3413)._
+_Last changed: 2026-12-02 — STM32G474 pin budget verified (docs/mcu-pin-budget.md); rev A over-current protection in firmware, comparator trip deferred._
 
 **Target application:** single-motor belt-drive e-skateboard on a 10S–12S Li-ion pack. Development and bring-up on a 30 V bench supply.
 
@@ -53,7 +53,7 @@ _Last changed: 2026-12-02 — MCU proposed (decision 0003: STM32G474RET6); dedic
 
 ## Protection
 
-- [ ] Over-current (hardware trip, not just firmware) — must be fast: GaN short-circuit withstand time is much shorter than silicon. Plan: STM32G474 internal comparators → advanced-timer break input (disables PWM in hardware)
+- [ ] Over-current — **rev A: firmware only.** Phase currents via the op-amps → ADC, checked every PWM cycle; on a fault, force TIM1 break in software. Bring up with the bench supply current limit set low. Upgrade path (no hardware change): enable COMP1/2/4 on the same shunt pins with DAC thresholds → TIM1 break, for a fast hardware trip (GaN short-circuit withstand time is much shorter than silicon)
 - [ ] Over-voltage / under-voltage lockout
 - [ ] Over-temperature (MOSFET / board NTC)
 - [ ] Loss of command (timeout → coast to stop)

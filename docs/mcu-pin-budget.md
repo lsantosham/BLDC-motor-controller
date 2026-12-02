@@ -77,6 +77,10 @@ The STM32G474 is a **category 3** device, so all six op-amps and the internal ch
 - **Simultaneous sampling confirmed:** the three phase currents land on ADC1, ADC2 and ADC3, and the bus voltage on
   ADC4, so all four can be triggered from the same TIM1 event.
 - **With `OPAINTOEN = 1` the op-amp output pins (PA2, PA6, PB1) stay free** — they remain on the spare list.
+- **Rev A decision (2026-12-02): comparators not used.** All three shunt signals go only to the op-amps; over-current
+  is detected in firmware from the ADC readings. The comparator option below needs no extra pins or parts, so it can be
+  enabled later in firmware without changing the board. Keep the shunt bias so the signal stays inside the comparator
+  input range (0 V to VDDA), so the option remains usable.
 - **Correction — comparators cannot take an op-amp output internally.** COMP non-inverting inputs are GPIO pins only
   (Table 199). The chosen shunt pins PA1 / PA7 / PB0 happen to be COMP1 / COMP2 / COMP4 inputs, so each comparator
   watches the **raw (biased) shunt voltage** on the same pin as its op-amp — no extra pins. Thresholds come from
@@ -104,6 +108,6 @@ The STM32G474 is a **category 3** device, so all six op-amps and the internal ch
 
 ## Next steps
 
-1. Build this map in STM32CubeMX (OPAMP PGA mode with internal output, COMP1/2/4 with DAC thresholds → TIM1 break,
-   ADC1–4 injected group on TIM1) and commit the `.ioc` next to the schematic.
+1. Build this map in STM32CubeMX (OPAMP PGA mode with internal output, ADC1–4 injected group on TIM1; COMP1/2/4 left
+   unconfigured for rev A) and commit the `.ioc` next to the schematic.
 2. Choose the shunt value and bias scheme with the current-sense design; that decides whether PA3/PA5/PB2 are used.

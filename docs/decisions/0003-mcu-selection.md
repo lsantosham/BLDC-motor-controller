@@ -43,7 +43,9 @@ buys headroom for current-sensing and protection experiments.
 ## Consequences
 
 - Phase PWM from an advanced motor-control timer (TIM1/TIM8) or HRTIM; dead time set in hardware, ~10–20 ns.
-- Over-current: shunt amplifier (internal op-amp or external) → internal comparator → timer break input.
+- Over-current: rev A detects faults in firmware from the op-amp → ADC readings (software break on TIM1). The
+  internal comparators (COMP1/2/4 on the shunt pins, DAC thresholds → TIM1 break) remain available as a
+  firmware-only upgrade — see [mcu-pin-budget.md](../mcu-pin-budget.md).
 - 3.3 V MCU/analog rail with clean VDDA; consider VREFBUF for ADC reference.
 - Needs a CAN-FD transceiver (to be selected) and a servo-PWM input that tolerates 5 V.
 - Command timeout (> 100 ms without a valid command → ramp torque to zero, coast) implemented in firmware on the
