@@ -29,9 +29,12 @@ fp-info-cache
 *.dsn
 *.ses
 
-# Exported BOM files
-*.xml
-*.csv
+# Intermediate BOM/netlist exports in KiCad project folders
+# (scoped to hardware/ and excluding fab/ so released BOMs in fab/revX/ are kept,
+#  and firmware/software CSV/XML files aren't swallowed)
+hardware/**/*.xml
+hardware/**/*.csv
+!hardware/**/fab/**
 
 # Archived Backups (KiCad 6.0)
 **/*-backups/*.zip
@@ -41,3 +44,33 @@ fp-info-cache
 
 # Local project settings
 *.kicad_prl
+
+# ---------- Firmware ----------
+firmware/**/build/
+firmware/**/Debug/
+firmware/**/Release/
+firmware/**/.pio/
+*.o
+*.elf
+*.map
+*.hex
+*.bin
+
+# ---------- Software (host tools) ----------
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+node_modules/
+
+# ---------- Simulation ----------
+hardware/simulation/**/*.raw
+hardware/simulation/**/*.log
+hardware/simulation/**/*.op.raw
+
+# ---------- OS / editor ----------
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
