@@ -10,3 +10,7 @@ Status: **Selected** (on the board) · **Candidate** (being evaluated) · **Reje
 | Motor | StepperOnline | 57BYB74-24-01 | 24 V, 2 pp, 0.66 Ω, 1.47 mH, Halls, 5.2 A rated | Candidate (optional) | — | [0001](../docs/decisions/0001-motor-selection.md) — cheap, forgiving bring-up motor only |
 | Motor | ODrive | D5065 270KV | 7 pp, dual shaft for encoder, NTC, no Halls | Rejected | — | [0001](../docs/decisions/0001-motor-selection.md) |
 | Motor | iFlight | iPower GM3506 w/ AS5048A | 12 V gimbal, 5.57 Ω, magnetic encoder | Rejected | — | [0001](../docs/decisions/0001-motor-selection.md) |
+| Power stage (half-bridge) | TI | LMG2100R044 | 2× 4.4 mΩ GaN + driver, 93 V cont. / 100 V pulsed, 35 A, VQFN 5.5×4.5 mm, LCSC C22453052 | Selected (proposed) — ×3 | — | [0002](../docs/decisions/0002-power-stage-switches.md) |
+| Power stage (half-bridge) | TI | LMG2100R026 | 2× 2.6 mΩ GaN + driver, 93 V cont. / 100 V pulsed, 53 A, VQFN 7×4.5 mm, LCSC C44231310 | Candidate (rev B) | — | [0002](../docs/decisions/0002-power-stage-switches.md) — lowest loss; out of stock at LCSC; not footprint-compatible |
+| Power stage (MOSFET) | Infineon | ISC027N10NM6 | 100 V, 2.7 mΩ, Si OptiMOS 6, TDSON-8FL, LCSC C3278637 | Rejected | — | [0002](../docs/decisions/0002-power-stage-switches.md) — needs separate driver; GaN preferred for the project |
+| Power stage (GaN FET) | EPC | EPC2302 / EPC2218 | 100 V discrete GaN, 1.8 mΩ max / 2.4 mΩ (LCSC listing) | Rejected | — | [0002](../docs/decisions/0002-power-stage-switches.md) — out of stock at LCSC; need separate GaN driver |
