@@ -3,7 +3,7 @@
 The top-level spec every design decision traces back to. Fill in the TBDs before committing to major parts
 (MOSFETs, gate driver, MCU); update the "Last changed" note whenever a number moves.
 
-_Last changed: 2026-12-06 — logic power proposed (decision 0006: LM5164 bus → 5 V buck, TLV75533P 5 V → 3.3 V LDO)._
+_Last changed: 2026-12-07 — input protection, precharge and bus capacitance proposed (decision 0007)._
 
 **Target application:** single-motor belt-drive e-skateboard on a 10S–12S Li-ion pack. Development and bring-up on a 30 V bench supply.
 
@@ -33,6 +33,8 @@ _Last changed: 2026-12-06 — logic power proposed (decision 0006: LM5164 bus �
 | Peak phase current (duration) | 35 A, ~5 s (proposed) | Limited by the LMG2100R044's 35 A continuous rating (decision 0002); motor max is 38 A. Revisit (→ 40 A) if moving to LMG2100R026 |
 | Regenerative braking | Yes on battery; limited / off on bench supply | Needs bidirectional current sensing. Keep a bus OV clamp regardless — protects the bench supply and covers a BMS opening the pack during regen |
 | Logic / aux supply | Generated on-board from the bus (proposed): **TI LM5164** sync. buck → 5 V (4.84–5.16 V worst case), then **TI TLV75533PDBVR** LDO → 3.3 V | See [decision 0006](decisions/0006-logic-power-supply.md). Runs from 9.0 V (UVLO) to 60 V. 5 V feeds the 3× LMG2100 VCC (4.75–5.25 V) and the LDO; budget 0.5 A. 3.3 V feeds MCU, CAN and (via ferrite filter) VDDA; budget 150 mA. LM5164 PGOOD → MCU GPIO gates PWM enable |
+| Bus capacitance | 4 × 220 µF 100 V low-ESR electrolytic (880 µF; 6 footprints, 2 DNP) + 3 × 2.2 µF + 100 nF 100 V ceramics per half-bridge (proposed) | See [decision 0007](decisions/0007-input-protection-precharge-bus-caps.md). Sized by ripple current (worst case ≈ 16 A RMS at 25 A phase current). Regen headroom ≈ 250 µs from 50.4 V to 60 V at 35 A |
+| Input protection | 40 A / 60 V DC SMD fuse, SMCJ58A TVS, low-side back-to-back N-FETs (reverse polarity + precharge bypass), 65 Ω PTC precharge (proposed) | See [decision 0007](decisions/0007-input-protection-precharge-bus-caps.md). Board GND is offset from BATT− by the FETs — other ground paths to BATT− bypass the protection |
 
 ## Control
 
@@ -54,10 +56,12 @@ _Last changed: 2026-12-06 — logic power proposed (decision 0006: LM5164 bus �
 ## Protection
 
 - [ ] Over-current — **rev A: firmware only.** Phase currents via the op-amps → ADC, checked every PWM cycle; on a fault, force TIM1 break in software. Bring up with the bench supply current limit set low. Upgrade path (no hardware change): enable COMP1/2/4 on the same shunt pins with DAC thresholds → TIM1 break, for a fast hardware trip (GaN short-circuit withstand time is much shorter than silicon)
-- [ ] Over-voltage / under-voltage lockout
+- [ ] Over-voltage / under-voltage lockout — transients clamped by SMCJ58A (decision 0007); regen over-voltage needs a firmware response within ~250 µs (bus rises ≈ 40 V/ms at 35 A into 880 µF)
 - [ ] Over-temperature (MOSFET / board NTC)
 - [ ] Loss of command (timeout → coast to stop)
-- [ ] Reverse polarity
+- [ ] Reverse polarity — low-side N-FET, gate from bus via 100 kΩ + 12 V Zener (decision 0007)
+- [ ] Input fuse — Littelfuse 0456040.DR, 40 A, 60 V DC (decision 0007); pack still needs its own high-interrupt fuse / BMS cutoff
+- [ ] Precharge — 65 Ω PTC bypassed by an MCU-controlled, default-off FET once V_BUS settles (decision 0007)
 - [ ] Shoot-through prevention (dead time) — LMG2100 has **no** internal interlock; MCU timer must generate complementary PWM with ~10–20 ns dead time (keep it short: GaN reverse conduction drops ~2–3 V)
 
 ## Mechanical / thermal

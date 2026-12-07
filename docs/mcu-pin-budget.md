@@ -47,10 +47,11 @@ Pin capabilities that matter here:
 | Status LEDs | 2× | PB10 (30) / PB11 (33) | GPIO out | TT_a |
 | External fault (optional) | break in | PC13 (2) | TIM1_BKIN (input only) | FT |
 | 5 V gate rail enable / PG (optional) | | PC12 (54) | GPIO | FT |
+| Precharge bypass enable | PRECHG_EN → optocoupler LED | PC9 (41) | GPIO out (default high-Z = bypass off) — [decision 0007](decisions/0007-input-protection-precharge-bus-caps.md) | FT_f |
 | Reset / boot | | PG10-NRST (7) / PB8-BOOT0 (61) | Dedicated | |
 
-**Used: 34 I/O** (30 required + 4 optional) **+ NRST + BOOT0 = 36 of 52.**
-**Spare: 16** — PA2, PA3, PA5, PA6, PB1, PB2, PB4\*, PB5, PB6\*, PB7, PB9, PC4, PC5, PC9, PC14, PC15
+**Used: 35 I/O** (31 required + 4 optional) **+ NRST + BOOT0 = 37 of 52.**
+**Spare: 15** — PA2, PA3, PA5, PA6, PB1, PB2, PB4\*, PB5, PB6\*, PB7, PB9, PC4, PC5, PC14, PC15
 (\*PB4/PB6: see dead-battery note above). Spares worth routing to test points or a header: PA2/PA3 (USART2, also
 OPAMP1 VOUT/VINM for debugging the current amp), PB9 (FDCAN1_TX alternative), PB6/PB7 (TIM4 — second capture input).
 
