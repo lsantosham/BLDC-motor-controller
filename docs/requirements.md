@@ -32,7 +32,7 @@ _Last changed: 2026-12-06 — logic power proposed (decision 0006: LM5164 bus �
 | Continuous phase current | 25 A (proposed) | Just above the motor's 21 A rating |
 | Peak phase current (duration) | 35 A, ~5 s (proposed) | Limited by the LMG2100R044's 35 A continuous rating (decision 0002); motor max is 38 A. Revisit (→ 40 A) if moving to LMG2100R026 |
 | Regenerative braking | Yes on battery; limited / off on bench supply | Needs bidirectional current sensing. Keep a bus OV clamp regardless — protects the bench supply and covers a BMS opening the pack during regen |
-| Logic / aux supply | Generated on-board from the bus (proposed): **TI LM5164** sync. buck → 5 V (4.88–5.20 V worst case), then **TI TLV75533PDBVR** LDO → 3.3 V | See [decision 0006](decisions/0006-logic-power-supply.md). Runs from 9.9 V (UVLO) to 60 V. 5 V feeds the 3× LMG2100 VCC (4.75–5.25 V) and the LDO; budget 0.5 A. 3.3 V feeds MCU, CAN and (via ferrite filter) VDDA; budget 150 mA. LM5164 PGOOD → MCU GPIO gates PWM enable |
+| Logic / aux supply | Generated on-board from the bus (proposed): **TI LM5164** sync. buck → 5 V (4.84–5.16 V worst case), then **TI TLV75533PDBVR** LDO → 3.3 V | See [decision 0006](decisions/0006-logic-power-supply.md). Runs from 9.0 V (UVLO) to 60 V. 5 V feeds the 3× LMG2100 VCC (4.75–5.25 V) and the LDO; budget 0.5 A. 3.3 V feeds MCU, CAN and (via ferrite filter) VDDA; budget 150 mA. LM5164 PGOOD → MCU GPIO gates PWM enable |
 
 ## Control
 
