@@ -3,7 +3,7 @@
 The top-level spec every design decision traces back to. Fill in the TBDs before committing to major parts
 (MOSFETs, gate driver, MCU); update the "Last changed" note whenever a number moves.
 
-_Last changed: 2026-12-07 — input protection, precharge and bus capacitance proposed (decision 0007)._
+_Last changed: 2026-12-14 — onboard throttle pot and switch added (pin budget)._
 
 **Target application:** single-motor belt-drive e-skateboard on a 10S–12S Li-ion pack. Development and bring-up on a 30 V bench supply.
 
@@ -49,6 +49,7 @@ _Last changed: 2026-12-07 — input protection, precharge and bus capacitance pr
 | CAN termination | 120 Ω, selectable (jumper or solder bridge), split: 2 × 60 Ω + 4.7 nF to GND | Fit only on the controllers at the two physical ends of the bus. Split termination improves EMC next to the GaN stage |
 | CAN connector | 4-pin locking: CANH, CANL, GND, + spare (e.g. 5 V for an accessory) — part TBD | Two connectors (in/out) or one connector with daisy-chain wiring; keep CAN GND with the pair. Optional footprint for a CAN ESD/TVS diode at the connector |
 | Command interface — UART | 3.3 V UART, 1 port | Standalone throttle input (e.g. from a remote receiver), configuration, tuning and telemetry from a PC |
+| Command interface — onboard throttle | 10 kΩ right-angle pot on PA4 + right-angle SPDT select switch on PC4 | Bench testing without an external controller. Parts in the [pin budget](mcu-pin-budget.md#onboard-throttle-2026-12-14) |
 | Command interface — servo PWM | 1 input, 1–2 ms pulse at 50–400 Hz | Standalone use with an RC-style receiver. 5 V-tolerant input |
 | Command timeout | Loss of valid command for > 100 ms (proposed) → ramp torque to zero and coast | Applies to whichever interface is active; only one interface commands the motor at a time |
 | Debug | SWD header | Programming and debugging |
