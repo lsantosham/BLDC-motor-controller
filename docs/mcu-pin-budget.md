@@ -1,6 +1,6 @@
 # MCU pin budget — STM32G474RET6 (LQFP-64)
 
-- **Date:** 2026-12-02
+- **Date:** 2026-12-02 (updated 2026-12-14: onboard throttle pot and switch)
 - **Status:** Pin count, pin-to-function assignments and internal analog routing checked against the datasheet
   ([`ST_STM32G474.pdf`](../datasheets/mcu/ST_STM32G474.pdf), DS12288 Rev 6: Tables 12–13) and the reference manual
   (RM0440 Rev 9: Table 204 OPAMP connections, Tables 199–200 COMP inputs, TIM1 break inputs). RM0440 (39 MB) is not
@@ -36,7 +36,8 @@ Pin capabilities that matter here:
 | Phase voltage U / V / W | dividers | PC0 (8) / PC1 (9) / PC2 (10) | ADC12_IN6 / IN7 / IN8 | FT_a / TT_a / FT_a |
 | Power-stage NTC | divider | PC3 (11) | ADC12_IN9 | TT_a |
 | Motor NTC | divider | PA0 (12) | ADC12_IN1 | TT_a |
-| Analog throttle (optional) | 0–3.3 V | PA4 (18) | ADC2_IN17 | TT_a |
+| Onboard throttle pot | wiper, 0–3.3 V via 1 kΩ + 100 nF | PA4 (18) | ADC2_IN17 | TT_a |
+| Onboard throttle switch | SPDT to GND, internal or 10 kΩ pull-up | PC4 (22) | GPIO in | FT_fa |
 | Hall A / B / C | 5 V open-collector | PC6 (38) / PC7 (39) / PC8 (40) | TIM3_CH1 / CH2 / CH3 (Hall interface) | **FT_f** |
 | CAN | RX / TX | PA11 (45) / PA12 (46) | FDCAN1_RX / FDCAN1_TX | FT_u |
 | CAN | STB | PD2 (55) | GPIO out | FT |
@@ -50,10 +51,21 @@ Pin capabilities that matter here:
 | Precharge bypass enable | PRECHG_EN → optocoupler LED | PC9 (41) | GPIO out (default high-Z = bypass off) — [decision 0007](decisions/0007-input-protection-precharge-bus-caps.md) | FT_f |
 | Reset / boot | | PG10-NRST (7) / PB8-BOOT0 (61) | Dedicated | |
 
-**Used: 35 I/O** (31 required + 4 optional) **+ NRST + BOOT0 = 37 of 52.**
-**Spare: 15** — PA2, PA3, PA5, PA6, PB1, PB2, PB4\*, PB5, PB6\*, PB7, PB9, PC4, PC5, PC14, PC15
+**Used: 36 I/O** (33 required + 3 optional) **+ NRST + BOOT0 = 38 of 52.**
+**Spare: 14** — PA2, PA3, PA5, PA6, PB1, PB2, PB4\*, PB5, PB6\*, PB7, PB9, PC5, PC14, PC15
 (\*PB4/PB6: see dead-battery note above). Spares worth routing to test points or a header: PA2/PA3 (USART2, also
 OPAMP1 VOUT/VINM for debugging the current amp), PB9 (FDCAN1_TX alternative), PB6/PB7 (TIM4 — second capture input).
+
+## Onboard throttle (2026-12-14)
+
+| Item | Part | LCSC | Notes |
+|---|---|---|---|
+| Throttle pot | Alps **RK09K1110A0J**, 10 kΩ linear, 9 mm, horizontal (right-angle) snap-in, 20 mm shaft | C209767 | RK09K111x = horizontal, RK09K113x = vertical. Fed from the 3.3 V rail (not VDDA) to keep wiper noise off the ADC reference. Firmware calibrates the end points |
+| Throttle switch | HanElectricity **SK12D07VG3**, SPDT right-angle slide | C22435620 (alt. ROCPU SK-12D07-5, C2857676; right-angle toggle YUEN FUNG SA1-0-102-C03-0003-RS, C22449123) | Function assumed: enable onboard throttle vs. external command (CAN/UART/servo). Logic-level only, not a power switch |
+
+- PA4 is TT (3.6 V max): fine, since the pot is powered from 3.3 V.
+- Wiper filter: 1 kΩ series + 100 nF at PA4 (τ ≈ 0.1 ms; pot source impedance ≤ 2.5 kΩ).
+- PC4 is FT, so a switch wired to an off-board 5 V signal later would still be safe.
 
 ## Changes from the provisional map
 
